@@ -596,7 +596,7 @@ function cardHtml(t){
   const m=mOf(t.member);
   return `<div class="card" onclick="openModal('${t.id}')">
     <div class="ct">${esc(t.title)}</div>
-    <div class="meta"><span class="tag">${esc(t.project)}</span><span class="pri ${P[t.priority].cls}">${P[t.priority].name}优先</span>${t.tags.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div>
+    <div class="meta"><span class="tag">${esc(t.project)}</span>${t.salesperson?`<span class="tag">业务员:${esc(t.salesperson)}</span>`:''}<span class="pri ${P[t.priority].cls}">${P[t.priority].name}优先</span>${t.tags.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div>
     <div class="prog"><div class="pl"><span>完成进度</span><b>${t.progress}%</b></div><div class="track"><div class="fill" style="width:${t.progress}%;background:${S[t.status].color}"></div></div></div>
     <div class="who"><span class="av" style="background:${m.color}">${m.name[0]}</span><span class="nm">${m.name}</span><span class="due ${isLate(t)?'late':''}">◷ ${fmt(t.due)}${isLate(t)?' 逾期':''}</span></div>
   </div>`;
@@ -619,7 +619,7 @@ function renderPeople(list){
       <div class="ptasks">${my.map(t=>`<div class="pt" onclick="openModal('${t.id}')" style="cursor:pointer">
         <div class="r1"><span class="st" style="background:${S[t.status].color}"></span><span class="tt">${esc(t.title)}</span><span class="pp" style="color:${S[t.status].color}">${t.progress}%</span></div>
         <div class="track"><div class="fill" style="width:${t.progress}%;background:${S[t.status].color}"></div></div>
-        <div class="r2"><span>${S[t.status].name} · ${esc(t.project)}</span><span class="cal ${isLate(t)?'late':''}">◷ 截止 ${fmt(t.due)}${isLate(t)?' 逾期':''}</span></div>
+        <div class="r2"><span>${S[t.status].name} · ${esc(t.project)}${t.salesperson?' · 业务员:'+esc(t.salesperson):''}</span><span class="cal ${isLate(t)?'late':''}">◷ 截止 ${fmt(t.due)}${isLate(t)?' 逾期':''}</span></div>
       </div>`).join('')}</div>
     </div>`;
   }).join('')+'</div>'||'<div class="empty">没有符合条件的任务</div>';
@@ -666,7 +666,8 @@ function openModal(id){
   $('mTitle').textContent=t.title;
   $('mBody').innerHTML=`
     <div class="mrow"><span class="k">负责人</span><span class="v">${esc(m.name)} · ${esc(m.role)}</span></div>
-    <div class="mrow"><span class="k">所属项目</span><span class="v">${esc(t.project)}</span></div>
+    <div class="mrow"><span class="k">项目名称</span><span class="v">${esc(t.project)}</span></div>
+    <div class="mrow"><span class="k">业务员</span><span class="v">${esc(t.salesperson||'—')}</span></div>
     <div class="mrow"><span class="k">当前状态</span><span class="v" style="color:${S[t.status].color}">● ${S[t.status].name}</span></div>
     <div class="mrow"><span class="k">优先级</span><span class="v" style="color:${t.priority==='high'?'#dc2626':t.priority==='mid'?'#d97706':'#64748b'}">${P[t.priority].name}优先</span></div>
     <div class="mrow"><span class="k">时间节点</span><span class="v">${t.start} → ${t.due}（共 ${days(t.start,t.due)} 天）</span></div>
@@ -734,9 +735,9 @@ function copySql(){
 }
 function taskTable(){
   if(!tasks.length)return '<div class="empty">暂无任务，点击上方「新增任务」开始添加</div>';
-  return `<table class="dtable"><thead><tr><th>工作内容</th><th>负责人</th><th>状态</th><th>进度</th><th>优先级</th><th>开始</th><th>截止</th><th>操作</th></tr></thead><tbody>${tasks.map(t=>{
+  return `<table class="dtable"><thead><tr><th>工作内容</th><th>负责人</th><th>项目名称</th><th>业务员</th><th>状态</th><th>进度</th><th>优先级</th><th>开始</th><th>截止</th><th>操作</th></tr></thead><tbody>${tasks.map(t=>{
     const m=mOf(t.member);
-    return `<tr><td><div class="tt">${esc(t.title)}</div><div class="mini">${esc(t.project||'')}</div></td><td>${esc(m.name)}</td><td style="color:${S[t.status].color};white-space:nowrap">● ${S[t.status].name}</td><td style="white-space:nowrap"><span class="bar-mini"><i style="width:${t.progress}%;background:${S[t.status].color}"></i></span>${t.progress}%</td><td>${P[t.priority].name}</td><td class="mini">${t.start}</td><td class="mini" style="white-space:nowrap;${isLate(t)?'color:#dc2626;font-weight:600':''}">${t.due}${isLate(t)?' 逾期':''}</td><td><div class="ops"><button class="ico-btn" onclick="editTask('${t.id}')">编辑</button><button class="ico-btn del" onclick="delTask('${t.id}')">删除</button></div></td></tr>`;
+    return `<tr><td><div class="tt">${esc(t.title)}</div></td><td>${esc(m.name)}</td><td class="mini">${esc(t.project||'')}</td><td class="mini">${esc(t.salesperson||'—')}</td><td style="color:${S[t.status].color};white-space:nowrap">● ${S[t.status].name}</td><td style="white-space:nowrap"><span class="bar-mini"><i style="width:${t.progress}%;background:${S[t.status].color}"></i></span>${t.progress}%</td><td>${P[t.priority].name}</td><td class="mini">${t.start}</td><td class="mini" style="white-space:nowrap;${isLate(t)?'color:#dc2626;font-weight:600':''}">${t.due}${isLate(t)?' 逾期':''}</td><td><div class="ops"><button class="ico-btn" onclick="editTask('${t.id}')">编辑</button><button class="ico-btn del" onclick="delTask('${t.id}')">删除</button></div></td></tr>`;
   }).join('')}</tbody></table>`;
 }
 function memberTable(){
@@ -751,13 +752,14 @@ function memberTable(){
 function closeForm(){$('formMask').classList.remove('show')}
 function editTask(id){
   const t=id?tasks.find(x=>x.id===id):null;
-  const d=t||{title:'',member:members[0]?members[0].id:'',project:'',status:'todo',progress:0,priority:'mid',start:'2026-12-21',due:'2026-12-31',tags:[],desc:''};
+  const d=t||{title:'',member:members[0]?members[0].id:'',project:'',salesperson:'',status:'todo',progress:0,priority:'mid',start:'2026-12-21',due:'2026-12-31',tags:[],desc:''};
   $('fTitle').textContent=t?'编辑任务':'新增任务';
   $('fBody').innerHTML=`
     <div class="form-grid">
       <div class="fi full"><label>工作内容 *</label><input id="f_title" value="${esc(d.title)}" placeholder="例如：用户中心模块重构"></div>
       <div class="fi"><label>负责人</label><select id="f_member">${members.map(m=>`<option value="${m.id}" ${m.id===d.member?'selected':''}>${esc(m.name)} · ${esc(m.role)}</option>`).join('')||'<option value="">未指定</option>'}</select></div>
-      <div class="fi"><label>所属项目</label><input id="f_project" value="${esc(d.project||'')}" placeholder="例如：平台2.0"></div>
+      <div class="fi"><label>项目名称</label><input id="f_project" value="${esc(d.project||'')}" placeholder="例如：平台2.0"></div>
+      <div class="fi"><label>业务员</label><input id="f_salesperson" value="${esc(d.salesperson||'')}" placeholder="填写业务员姓名"></div>
       <div class="fi"><label>当前状态</label><select id="f_status">${Object.keys(S).map(k=>`<option value="${k}" ${k===d.status?'selected':''}>${S[k].name}</option>`).join('')}</select></div>
       <div class="fi"><label>优先级</label><select id="f_priority">${Object.keys(P).map(k=>`<option value="${k}" ${k===d.priority?'selected':''}>${P[k].name}优先</option>`).join('')}</select></div>
       <div class="fi"><label>开始日期</label><input type="date" id="f_start" value="${d.start}"></div>
@@ -778,6 +780,7 @@ function saveTask(id){
   const obj={
     id:id||('t'+Date.now()),title,
     member:$('f_member').value,project:$('f_project').value.trim()||'未分类',
+    salesperson:$('f_salesperson').value.trim(),
     status,progress:status==='done'?100:progress,priority:$('f_priority').value,
     start:$('f_start').value||'2026-12-21',due:$('f_due').value||'2026-12-31',
     tags:$('f_tags').value.split(/[,，、\s]+/).map(s=>s.trim()).filter(Boolean),
