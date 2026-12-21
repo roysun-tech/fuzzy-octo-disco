@@ -395,11 +395,15 @@ const KEY='techDashboardData_v1';
 
 /* ============ 共享配置（Supabase 免费层） ============ */
 const CFG_KEY='techDashboardShareCfg_v1';
-let SHARE={url:'',key:'',poll:5};
+const BUILTIN={url:'https://urepgdwfeddoyyijpjen.supabase.co',key:'sb_publishable_rVoMqW2kCjTA_SEuE3j7HQ_Lbju-j7c',poll:5};
+let SHARE={...BUILTIN};
 let lastUpdate='';
 let lastRemoteTs='';
 let pollTimer=null;
-function loadShareCfg(){try{Object.assign(SHARE,JSON.parse(localStorage.getItem(CFG_KEY)||'{}'))}catch(e){}}
+function loadShareCfg(){
+  SHARE={...BUILTIN};
+  try{const o=JSON.parse(localStorage.getItem(CFG_KEY)||'{}');if(o.poll)SHARE.poll=Math.max(3,Number(o.poll)||5)}catch(e){}
+}
 function saveShareCfg(){try{localStorage.setItem(CFG_KEY,JSON.stringify(SHARE))}catch(e){}}
 const shareOn=()=>!!(SHARE.url&&SHARE.key);
 const apiUrl=()=>SHARE.url.replace(/\/+$/,'')+'/rest/v1/dashboard_data';
