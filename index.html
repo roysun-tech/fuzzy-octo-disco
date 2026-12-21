@@ -284,6 +284,7 @@ input[type=color]{width:42px;height:32px;padding:2px;border:1px solid var(--line
     </div>
     <div class="sep"></div>
     <select id="fMember" onchange="render()"><option value="all">全部人员</option></select>
+    <select id="fSales" onchange="render()"><option value="all">全部业务员</option></select>
     <select id="fStatus" onchange="render()"><option value="all">全部状态</option></select>
     <input type="text" id="fSearch" placeholder="搜索任务名称…" oninput="render()">
     <div class="right">显示 <b id="shown" style="color:var(--t1)">0</b> 项任务</div>
@@ -580,12 +581,16 @@ function renderCharts(){
 
 /* ============ 筛选 ============ */
 function initFilters(){
+  const curSales=$('fSales')?$('fSales').value:'all';
+  const salesList=[...new Set(tasks.map(t=>(t.salesperson||'').trim()).filter(Boolean))].sort();
   $('fMember').innerHTML='<option value="all">全部人员</option>'+members.map(m=>`<option value="${m.id}">${m.name} · ${m.role}</option>`).join('');
   $('fStatus').innerHTML='<option value="all">全部状态</option>'+Object.keys(S).map(k=>`<option value="${k}">${S[k].name}</option>`).join('');
+  $('fSales').innerHTML='<option value="all">全部业务员</option>'+salesList.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  if(salesList.includes(curSales))$('fSales').value=curSales;
 }
 function filtered(){
-  const fm=$('fMember').value, fs=$('fStatus').value, q=$('fSearch').value.trim().toLowerCase();
-  return tasks.filter(t=>(fm==='all'||t.member===fm)&&(fs==='all'||t.status===fs)&&(!q||t.title.toLowerCase().includes(q)||t.project.toLowerCase().includes(q)));
+  const fm=$('fMember').value, fs=$('fStatus').value, fsl=$('fSales').value, q=$('fSearch').value.trim().toLowerCase();
+  return tasks.filter(t=>(fm==='all'||t.member===fm)&&(fs==='all'||t.status===fs)&&(fsl==='all'||(t.salesperson||'').trim()===fsl)&&(!q||t.title.toLowerCase().includes(q)||t.project.toLowerCase().includes(q)));
 }
 
 /* ============ 视图 ============ */
@@ -759,7 +764,7 @@ function editTask(id){
       <div class="fi full"><label>工作内容 *</label><input id="f_title" value="${esc(d.title)}" placeholder="例如：用户中心模块重构"></div>
       <div class="fi"><label>负责人</label><select id="f_member">${members.map(m=>`<option value="${m.id}" ${m.id===d.member?'selected':''}>${esc(m.name)} · ${esc(m.role)}</option>`).join('')||'<option value="">未指定</option>'}</select></div>
       <div class="fi"><label>项目名称</label><input id="f_project" value="${esc(d.project||'')}" placeholder="例如：平台2.0"></div>
-      <div class="fi"><label>业务员</label><input id="f_salesperson" value="${esc(d.salesperson||'')}" placeholder="填写业务员姓名"></div>
+      <div class="fi"><label>业务员 *</label><input id="f_salesperson" value="${esc(d.salesperson||'')}" placeholder="必填，填写业务员姓名"><span id="salesErr" style="color:#ef4444;font-size:11px;display:none">请填写业务员姓名</span></div>
       <div class="fi"><label>当前状态</label><select id="f_status">${Object.keys(S).map(k=>`<option value="${k}" ${k===d.status?'selected':''}>${S[k].name}</option>`).join('')}</select></div>
       <div class="fi"><label>优先级</label><select id="f_priority">${Object.keys(P).map(k=>`<option value="${k}" ${k===d.priority?'selected':''}>${P[k].name}优先</option>`).join('')}</select></div>
       <div class="fi"><label>开始日期</label><input type="date" id="f_start" value="${d.start}"></div>
@@ -773,14 +778,23 @@ function editTask(id){
 }
 function saveTask(id){
   const title=$('f_title').value.trim();
+  const salesperson=$('f_salesperson').value.trim();
+  $('f_title').style.borderColor='';$('f_salesperson').style.borderColor='';
+  const sErr=$('salesErr');if(sErr)sErr.style.display='none';
   if(!title){$('f_title').style.borderColor='#ef4444';$('f_title').focus();return}
+  if(!salesperson){
+    $('f_salesperson').style.borderColor='#ef4444';
+    if(sErr)sErr.style.display='block';
+    $('f_salesperson').focus();
+    return;
+  }
   let progress=parseInt($('f_progress').value,10);if(isNaN(progress))progress=0;
   progress=Math.max(0,Math.min(100,progress));
   const status=$('f_status').value;
   const obj={
     id:id||('t'+Date.now()),title,
     member:$('f_member').value,project:$('f_project').value.trim()||'未分类',
-    salesperson:$('f_salesperson').value.trim(),
+    salesperson,
     status,progress:status==='done'?100:progress,priority:$('f_priority').value,
     start:$('f_start').value||'2026-12-21',due:$('f_due').value||'2026-12-31',
     tags:$('f_tags').value.split(/[,，、\s]+/).map(s=>s.trim()).filter(Boolean),
