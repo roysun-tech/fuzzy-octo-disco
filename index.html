@@ -238,11 +238,21 @@ input[type=color]{width:42px;height:32px;padding:2px;border:1px solid var(--line
 .sqlh{display:flex;align-items:center;justify-content:space-between;padding:9px 13px;background:#f7f9fc;border-bottom:1px solid var(--line);font-size:12.5px}
 .sqlbox textarea{width:100%;height:130px;border:none;outline:none;resize:vertical;padding:12px 14px;font-family:Consolas,Monaco,monospace;font-size:11.5px;color:#334155;line-height:1.6;background:#fbfcfe}
 .share-warn{margin-top:14px;background:#fff8e8;border:1px solid #f5dfa8;border-radius:9px;padding:10px 13px;font-size:11.5px;color:#8a6414;line-height:1.6}
+.updbar{display:none;position:fixed;top:0;left:0;right:0;z-index:80;background:linear-gradient(90deg,#2563eb,#4f7cff);color:#fff;padding:10px 22px;box-shadow:0 4px 16px rgba(37,99,235,.28);align-items:center;gap:12px;font-size:13px}
+.updbar.show{display:flex}
+.updbar .u-txt{flex:1}
+.updbar button{border:none;background:rgba(255,255,255,.95);color:#2563eb;font-weight:650;border-radius:8px;padding:6px 14px;font-size:12.5px;cursor:pointer;font-family:inherit}
+.updbar button.ghost{background:rgba(255,255,255,.16);color:#fff}
 @media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.people{grid-template-columns:repeat(2,1fr)}.board{grid-template-columns:repeat(2,1fr)}.row2{grid-template-columns:1fr}}
 @media(max-width:700px){.wrap{padding:16px}.kpis{grid-template-columns:repeat(2,1fr)}.people,.board{grid-template-columns:1fr}.top h1{font-size:20px}.form-grid{grid-template-columns:1fr}.mgr-h{flex-wrap:wrap;gap:10px}}
 </style>
 </head>
 <body>
+<div class="updbar" id="updBar">
+  <span class="u-txt">🔔 看板已更新到新版本，刷新后即可看到最新内容</span>
+  <button onclick="location.reload()">立即刷新</button>
+  <button class="ghost" onclick="dismissUpdate()">稍后</button>
+</div>
 <div class="wrap">
 
   <div class="top">
@@ -873,6 +883,28 @@ function restoreDemo(){
   },'恢复示例数据');
 }
 
+/* ============ 版本更新检测（避免缓存旧版） ============ */
+const APP_VER='20261224.1';
+let pendingVer='';
+function dismissUpdate(){
+  $('updBar').classList.remove('show');
+  try{sessionStorage.setItem('dismissedVer',pendingVer)}catch(e){}
+}
+async function checkUpdate(){
+  if(location.protocol==='file:')return;
+  try{
+    const base=location.href.split('?')[0].split('#')[0];
+    const r=await fetch(base+'?_v='+Date.now(),{cache:'no-store'});
+    if(!r.ok)return;
+    const txt=await r.text();
+    const m=txt.match(/const APP_VER='([^']+)'/);
+    if(!m||m[1]===APP_VER)return;
+    pendingVer=m[1];
+    let dismissed='';try{dismissed=sessionStorage.getItem('dismissedVer')||''}catch(e){}
+    if(dismissed!==pendingVer)$('updBar').classList.add('show');
+  }catch(e){}
+}
+
 /* ============ 启动 ============ */
 loadShareCfg();
 loadData();
@@ -886,6 +918,8 @@ if(shareOn()){
 }else{
   setSync('local');
 }
+setTimeout(checkUpdate,3000);
+setInterval(checkUpdate,60000);
 </script>
 </body>
 </html>
